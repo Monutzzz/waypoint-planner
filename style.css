@@ -9,6 +9,11 @@
   --blaze: #8FB339;
   --blaze-dim: #5C7A26;
   --rust: #C0693B;
+  --c-todo: #8FB339;
+  --c-followup: #D4A23A;
+  --c-proposal: #4E9AA6;
+  --c-reachout: #C0693B;
+  --c-noticed: #8C86B8;
   --font-display: 'Big Shoulders', sans-serif;
   --font-body: 'DM Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
@@ -502,3 +507,100 @@ body.all-mode .view:last-child { border-bottom: none; }
   .view-toggle { padding: 7px 10px; }
   .goal-icon-btn { padding: 6px 9px; font-size: 13px; }
 }
+
+/* ---- Work categories ---- */
+.cat-todo { --cat-color: var(--c-todo); }
+.cat-followup { --cat-color: var(--c-followup); }
+.cat-proposal { --cat-color: var(--c-proposal); }
+.cat-reachout { --cat-color: var(--c-reachout); }
+.cat-noticed { --cat-color: var(--c-noticed); }
+
+.task-item { position: relative; overflow: hidden; }
+
+.task-item.cat { padding-left: 17px; }
+
+.task-item.cat::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--cat-color);
+}
+
+.task-item.cat.done::before { opacity: 0.35; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cat-color);
+}
+
+.chip-all::before { display: none; }
+
+.chip-todo { --cat-color: var(--c-todo); }
+.chip-followup { --cat-color: var(--c-followup); }
+.chip-proposal { --cat-color: var(--c-proposal); }
+.chip-reachout { --cat-color: var(--c-reachout); }
+.chip-noticed { --cat-color: var(--c-noticed); }
+
+.chip-count { color: var(--ink-faint); }
+
+.chip.active {
+  background: var(--panel-raised);
+  border-color: var(--cat-color, var(--blaze));
+  color: var(--ink);
+}
+
+.chip-all.active { border-color: var(--blaze); }
+.chip.active .chip-count { color: var(--ink-dim); }
+
+.task-edit-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.task-edit-cat {
+  align-self: flex-start;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  color: var(--ink-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  outline: none;
+}
+
+.task-edit-cat:focus { border-color: var(--blaze); }

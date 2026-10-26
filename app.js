@@ -14,6 +14,22 @@ let tasks = [];
 let currentMode = 'personal';
 let allMode = false;
 
+// ---- Work categories ----
+const CATEGORIES = [
+  { id: 'todo', label: 'To-do' },
+  { id: 'followup', label: 'Follow-up' },
+  { id: 'proposal', label: 'Proposal' },
+  { id: 'reachout', label: 'Reach out' },
+  { id: 'noticed', label: 'Noticed' }
+];
+let activeCat = 'all';
+
+function catOf(t) { return t.category || 'todo'; }
+function catRank(t) {
+  if (t.timeframe !== 'work_now') return 0;
+  return CATEGORIES.findIndex(c => c.id === catOf(t));
+}
+
 // ---- Date helpers ----
 function todayStr() {
   const d = new Date();
@@ -76,13 +92,34 @@ function renderAll() {
   renderTaskList('daily', 'tomorrowList', 'tomorrowEmpty', t => t.due_date === tomorrowStr());
   renderTaskList('weekly', 'weekList', 'weekEmpty', t => !t.due_date || t.due_date === weekStartStr() || (!t.done && t.due_date < weekStartStr()));
   renderTaskList('monthly', 'monthList', 'monthEmpty');
-  renderTaskList('work_now', 'worknowList', 'worknowEmpty');
+  renderWork();
   renderTaskList('work_later', 'worklaterList', 'worklaterEmpty');
   renderGoals();
   document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
   const tmrw = new Date();
   tmrw.setDate(tmrw.getDate() + 1);
   document.getElementById('tomorrowDate').textContent = tmrw.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+}
+
+function renderWork() {
+  const open = tasks.filter(t => t.timeframe === 'work_now' && !t.done);
+  const counts = { all: open.length };
+  CATEGORIES.forEach(c => { counts[c.id] = open.filter(t => catOf(t) === c.id).length; });
+
+  const chips = [{ id: 'all', label: 'All' }, ...CATEGORIES];
+  document.getElementById('workChips').innerHTML = chips.map(c => `
+    <button class="chip chip-${c.id} ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}" aria-pressed="${activeCat === c.id}">${c.label}${counts[c.id] ? ` <span class="chip-count">${counts[c.id]}</span>` : ''}</button>`).join('');
+
+  renderTaskList('work_now', 'worknowList', 'worknowEmpty', t => activeCat === 'all' || catOf(t) === activeCat);
+
+  const label = (CATEGORIES.find(c => c.id === activeCat) || {}).label;
+  document.getElementById('worknowEmpty').textContent =
+    activeCat === 'all' ? 'Nothing queued up right now.' : `Nothing under ${label}.`;
+}
+
+function populateCategorySelect() {
+  const sel = document.getElementById('worknowCategory');
+  sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">Category: ${c.label}</option>`).join('');
 }
 
 function populateGoalLinks() {
@@ -100,7 +137,7 @@ function renderTaskList(timeframe, listId, emptyId, extraFilter) {
   const empty = document.getElementById(emptyId);
   let items = tasks.filter(t => t.timeframe === timeframe);
   if (extraFilter) items = items.filter(extraFilter);
-  items = items.slice().sort((a, b) => (a.done - b.done) || a.created_at.localeCompare(b.created_at));
+  items = items.slice().sort((a, b) => (a.done - b.done) || (catRank(a) - catRank(b)) || a.created_at.localeCompare(b.created_at));
 
   list.innerHTML = items.map(t => taskItemHtml(t)).join('');
   empty.classList.toggle('show', items.length === 0);
@@ -126,22 +163,51 @@ function startEditTask(id) {
   input.className = 'task-edit-input';
   input.value = t.title;
   input.maxLength = 140;
-  titleEl.replaceWith(input);
+
+  // Work items also get a category picker while editing
+  let catSel = null;
+  let box = input;
+  if (t.timeframe === 'work_now') {
+    catSel = document.createElement('select');
+    catSel.className = 'task-edit-cat';
+    catSel.setAttribute('aria-label', 'Category');
+    catSel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+    catSel.value = catOf(t);
+    box = document.createElement('div');
+    box.className = 'task-edit-wrap';
+    box.append(input, catSel);
+  }
+
+  titleEl.replaceWith(box);
   input.focus();
   input.select();
 
-  const commit = () => {
-    const newTitle = input.value.trim();
-    if (newTitle && newTitle !== t.title) {
-      t.title = newTitle;
-      updateTaskTitle(id, newTitle);
+  let finished = false;
+  const finish = (save) => {
+    if (finished) return;
+    finished = true;
+    if (save) {
+      const newTitle = input.value.trim();
+      if (newTitle && newTitle !== t.title) {
+        t.title = newTitle;
+        updateTaskTitle(id, newTitle);
+      }
+      if (catSel && catSel.value !== catOf(t)) {
+        t.category = catSel.value;
+        updateTaskCategory(id, catSel.value);
+      }
     }
     renderAll();
   };
-  input.addEventListener('blur', commit);
+
+  // Save when focus leaves the edit box entirely (tapping the picker keeps it open)
+  box.addEventListener('focusout', () => {
+    setTimeout(() => { if (!box.contains(document.activeElement)) finish(true); }, 150);
+  });
+  if (catSel) catSel.addEventListener('change', () => finish(true));
   input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') input.blur();
-    if (e.key === 'Escape') { input.removeEventListener('blur', commit); renderAll(); }
+    if (e.key === 'Enter') finish(true);
+    if (e.key === 'Escape') finish(false);
   });
 }
 
@@ -151,8 +217,9 @@ function taskItemHtml(t) {
     (t.timeframe === 'daily' && t.due_date < todayStr()) ||
     (t.timeframe === 'weekly' && t.due_date < weekStartStr())
   );
+  const catClass = t.timeframe === 'work_now' ? `cat cat-${catOf(t)}` : '';
   return `
-    <li class="task-item ${t.done ? 'done' : ''}">
+    <li class="task-item ${t.done ? 'done' : ''} ${catClass}">
       <div class="check ${t.done ? 'done' : ''}" data-id="${t.id}"></div>
       <div class="task-body" data-id="${t.id}">
         <div class="task-title" data-id="${t.id}">${escapeHtml(t.title)}</div>
@@ -239,9 +306,10 @@ function escapeHtml(str) {
 }
 
 // ---- Mutations ----
-async function addTask(timeframe, title, goalId, dueDate) {
+async function addTask(timeframe, title, goalId, dueDate, category) {
   if (!title.trim()) return;
   const row = { title: title.trim(), timeframe, goal_id: goalId || null, due_date: dueDate || null, done: false };
+  if (category) row.category = category; // only work items send this, so personal adds never depend on the new column
   const { data, error } = await sb.from('tasks').insert(row).select().single();
   if (error) { console.error(error); setSync('err'); return; }
   tasks.push(data);
@@ -250,6 +318,11 @@ async function addTask(timeframe, title, goalId, dueDate) {
 
 async function updateTaskTitle(id, title) {
   const { error } = await sb.from('tasks').update({ title }).eq('id', id);
+  if (error) { console.error(error); setSync('err'); }
+}
+
+async function updateTaskCategory(id, category) {
+  const { error } = await sb.from('tasks').update({ category }).eq('id', id);
   if (error) { console.error(error); setSync('err'); }
 }
 
@@ -332,8 +405,17 @@ document.getElementById('goalInput').addEventListener('keydown', e => { if (e.ke
 
 document.getElementById('worknowAdd').addEventListener('click', () => {
   const input = document.getElementById('worknowInput');
-  addTask('work_now', input.value, null, null);
+  addTask('work_now', input.value, null, null, document.getElementById('worknowCategory').value);
   input.value = '';
+});
+
+// Filter chips: tapping one filters the list and makes it the default category for new items
+document.getElementById('workChips').addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  activeCat = chip.dataset.cat;
+  if (activeCat !== 'all') document.getElementById('worknowCategory').value = activeCat;
+  renderWork();
 });
 document.getElementById('worknowInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('worknowAdd').click(); });
 
@@ -408,5 +490,6 @@ viewToggle.addEventListener('click', () => {
 });
 
 // ---- Init ----
+populateCategorySelect();
 applyMode(currentMode, false);
 loadAll();

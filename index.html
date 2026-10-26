@@ -42,7 +42,7 @@
   <button class="tab" data-view="week" data-mode="personal">Week</button>
   <button class="tab" data-view="month" data-mode="personal">Month</button>
   <button class="tab" data-view="worknow" data-mode="work">Tasks</button>
-  <button class="tab" data-view="worklater" data-mode="work">Later</button>
+  <button class="tab" data-view="worklater" data-mode="work">Log</button>
 </nav>
 
 <main id="main">
@@ -130,24 +130,26 @@
       <span class="section-sub">on deck now</span>
     </div>
     <div class="add-row">
-      <input type="text" id="worknowInput" placeholder="Add a work task" maxlength="140">
+      <input type="text" id="worknowInput" placeholder="Add a work item" maxlength="140">
       <button class="add-btn" id="worknowAdd" aria-label="Add task">+</button>
     </div>
+    <select class="goal-link" id="worknowCategory" aria-label="Category"></select>
+    <div class="chips" id="workChips" role="group" aria-label="Filter by category"></div>
     <ul class="task-list" id="worknowList"></ul>
     <p class="empty-state" id="worknowEmpty">Nothing queued up right now.</p>
   </section>
 
   <section class="view" id="view-worklater" data-view="worklater" data-mode="work">
     <div class="section-head">
-      <h2>Later</h2>
-      <span class="section-sub">backlog</span>
+      <h2>Log</h2>
+      <span class="section-sub">check off when reported</span>
     </div>
     <div class="add-row">
-      <input type="text" id="worklaterInput" placeholder="Add something for later" maxlength="140">
-      <button class="add-btn" id="worklaterAdd" aria-label="Add task">+</button>
+      <input type="text" id="worklaterInput" placeholder="Log finished work to report" maxlength="140">
+      <button class="add-btn" id="worklaterAdd" aria-label="Add to log">+</button>
     </div>
     <ul class="task-list" id="worklaterList"></ul>
-    <p class="empty-state" id="worklaterEmpty">Backlog is clear.</p>
+    <p class="empty-state" id="worklaterEmpty">Nothing waiting to be reported.</p>
   </section>
 
 </main>

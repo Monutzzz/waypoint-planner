@@ -10,10 +10,8 @@
   --blaze-dim: #5C7A26;
   --rust: #C0693B;
   --c-todo: #8FB339;
-  --c-followup: #D4A23A;
+  --c-ticket: #C0693B;
   --c-proposal: #4E9AA6;
-  --c-reachout: #C0693B;
-  --c-noticed: #8C86B8;
   --font-display: 'Big Shoulders', sans-serif;
   --font-body: 'DM Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
@@ -510,10 +508,8 @@ body.all-mode .view:last-child { border-bottom: none; }
 
 /* ---- Work categories ---- */
 .cat-todo { --cat-color: var(--c-todo); }
-.cat-followup { --cat-color: var(--c-followup); }
+.cat-ticket { --cat-color: var(--c-ticket); }
 .cat-proposal { --cat-color: var(--c-proposal); }
-.cat-reachout { --cat-color: var(--c-reachout); }
-.cat-noticed { --cat-color: var(--c-noticed); }
 
 .task-item { position: relative; overflow: hidden; }
 
@@ -566,10 +562,8 @@ body.all-mode .view:last-child { border-bottom: none; }
 .chip-all::before { display: none; }
 
 .chip-todo { --cat-color: var(--c-todo); }
-.chip-followup { --cat-color: var(--c-followup); }
+.chip-ticket { --cat-color: var(--c-ticket); }
 .chip-proposal { --cat-color: var(--c-proposal); }
-.chip-reachout { --cat-color: var(--c-reachout); }
-.chip-noticed { --cat-color: var(--c-noticed); }
 
 .chip-count { color: var(--ink-faint); }
 

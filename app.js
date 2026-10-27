@@ -17,14 +17,16 @@ let allMode = false;
 // ---- Work categories ----
 const CATEGORIES = [
   { id: 'todo', label: 'To-do' },
-  { id: 'followup', label: 'Follow-up' },
-  { id: 'proposal', label: 'Proposal' },
-  { id: 'reachout', label: 'Reach out' },
-  { id: 'noticed', label: 'Noticed' }
+  { id: 'ticket', label: 'Ticket' },
+  { id: 'proposal', label: 'Proposal' }
 ];
 let activeCat = 'all';
 
-function catOf(t) { return t.category || 'todo'; }
+function catOf(t) {
+  const c = t.category;
+  if (c === 'reachout') return 'ticket';
+  return CATEGORIES.some(x => x.id === c) ? c : 'todo';
+}
 function catRank(t) {
   if (t.timeframe !== 'work_now') return 0;
   return CATEGORIES.findIndex(c => c.id === catOf(t));
